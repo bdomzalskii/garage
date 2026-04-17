@@ -1,0 +1,29 @@
+name: monkey-front
+
+services:
+  app:
+    build:
+      context: .
+      target: deps
+    command: npm run dev
+    restart: unless-stopped
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://monkey-back-nginx.docker}
+      - NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.monkey-front.rule=Host(`monkey-front.docker`)"
+      - "traefik.http.routers.monkey-front.entrypoints=http"
+      - "traefik.http.services.monkey-front.loadbalancer.server.port=3000"
+    networks:
+      - default
+      - traefik
+
+networks:
+  traefik:
+    name: traefik-network
+    external: true

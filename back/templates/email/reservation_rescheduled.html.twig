@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Votre réservation a été déplacée</title></head>
+<body>
+<h1>Votre réservation a été déplacée</h1>
+<p>Bonjour {{ reservation.user.firstName }},</p>
+<p>Votre réservation a été déplacée par notre équipe. Voici les nouveaux créneaux :</p>
+<table>
+    <tr><td><strong>Pont :</strong></td><td>{{ reservation.bridge.name }}</td></tr>
+    <tr><td><strong>Date :</strong></td><td>{{ reservation.startDatetime|date('d/m/Y') }}</td></tr>
+    <tr><td><strong>Heure :</strong></td><td>{{ reservation.startDatetime|date('H:i') }} – {{ reservation.endDatetime|date('H:i') }}</td></tr>
+    <tr><td><strong>Montant :</strong></td><td>inchangé</td></tr>
+</table>
+<p><em>Ancien créneau : {{ oldStartDatetime|date('d/m/Y') }} à {{ oldStartDatetime|date('H:i') }} sur {{ oldBridgeName }}.</em></p>
+<p>Votre réservation reste confirmée. N'hésitez pas à nous contacter si vous avez des questions.</p>
+</body>
+</html>

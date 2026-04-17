@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Votre abonnement expire bientôt</title></head>
+<body>
+<h1>Votre abonnement expire bientôt</h1>
+<p>Bonjour {{ user.firstName }},</p>
+<p>Votre abonnement au garage arrive à expiration le <strong>{{ expiresAt|date('d/m/Y') }}</strong>.</p>
+<p>Renouvelez-le dès maintenant pour continuer à bénéficier du tarif préférentiel.</p>
+<p><a href="{{ renewUrl }}" style="display:inline-block;padding:10px 20px;background:#18181b;color:#fff;text-decoration:none;border-radius:6px;">Renouveler mon abonnement</a></p>
+<p>À bientôt !</p>
+</body>
+</html>

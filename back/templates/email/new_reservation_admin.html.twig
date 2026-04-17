@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Nouvelle réservation</title></head>
+<body>
+<h1>Nouvelle réservation</h1>
+<p>Une nouvelle réservation vient d'être confirmée.</p>
+<table>
+    <tr><td><strong>Client :</strong></td><td>{{ reservation.user.firstName }} {{ reservation.user.lastName }} ({{ reservation.user.email }})</td></tr>
+    <tr><td><strong>Pont :</strong></td><td>{{ reservation.bridge.name }}</td></tr>
+    <tr><td><strong>Date :</strong></td><td>{{ reservation.startDatetime|date('d/m/Y') }}</td></tr>
+    <tr><td><strong>Heure :</strong></td><td>{{ reservation.startDatetime|date('H:i') }} – {{ reservation.endDatetime|date('H:i') }}</td></tr>
+    <tr><td><strong>Montant :</strong></td><td>{{ (reservation.totalPrice / 100)|number_format(2, ',', ' ') }} €</td></tr>
+</table>
+{% if reservation.interventions|length > 0 %}
+<p><strong>Interventions :</strong></p>
+<ul>
+    {% for intervention in reservation.interventions %}
+        <li>{{ intervention.name }}</li>
+    {% endfor %}
+</ul>
+{% endif %}
+</body>
+</html>

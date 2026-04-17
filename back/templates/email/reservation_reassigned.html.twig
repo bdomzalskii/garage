@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Modification de votre réservation</title></head>
+<body>
+<h1>Votre réservation a été modifiée</h1>
+<p>Bonjour {{ reservation.user.firstName }},</p>
+<p>En raison d'une mise en maintenance du <strong>{{ oldBridgeName }}</strong>, votre réservation a été déplacée sur un autre pont.</p>
+<table>
+    <tr><td><strong>Nouveau pont :</strong></td><td>{{ reservation.bridge.name }}</td></tr>
+    <tr><td><strong>Date :</strong></td><td>{{ reservation.startDatetime|date('d/m/Y') }}</td></tr>
+    <tr><td><strong>Heure :</strong></td><td>{{ reservation.startDatetime|date('H:i') }} – {{ reservation.endDatetime|date('H:i') }}</td></tr>
+    <tr><td><strong>Montant :</strong></td><td>inchangé</td></tr>
+</table>
+<p>Toutes nos excuses pour la gêne occasionnée. Votre réservation reste confirmée.</p>
+</body>
+</html>

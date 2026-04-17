@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Rappel de réservation</title></head>
+<body>
+<h1>Rappel : votre réservation est demain</h1>
+<p>Bonjour {{ reservation.user.firstName }},</p>
+<p>Nous vous rappelons que vous avez une réservation demain au garage.</p>
+<table>
+    <tr><td><strong>Pont :</strong></td><td>{{ reservation.bridge.name }}</td></tr>
+    <tr><td><strong>Date :</strong></td><td>{{ reservation.startDatetime|date('d/m/Y') }}</td></tr>
+    <tr><td><strong>Heure :</strong></td><td>{{ reservation.startDatetime|date('H:i') }} – {{ reservation.endDatetime|date('H:i') }}</td></tr>
+</table>
+{% if equipments|length > 0 %}
+<p><strong>Équipements qui seront préparés pour vous :</strong></p>
+<ul>
+    {% for equipment in equipments %}
+        <li>{{ equipment.name }}</li>
+    {% endfor %}
+</ul>
+{% endif %}
+<p>À demain !</p>
+</body>
+</html>

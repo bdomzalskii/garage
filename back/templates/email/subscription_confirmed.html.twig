@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Abonnement confirmé</title></head>
+<body>
+<h1>Votre abonnement annuel est activé !</h1>
+<p>Bonjour {{ subscription.user.firstName }},</p>
+<p>Votre abonnement annuel est maintenant actif. Vous bénéficiez du tarif abonné (20 €/h) jusqu'au {{ subscription.expiresAt|date('d/m/Y') }}.</p>
+<table>
+    <tr><td><strong>Début :</strong></td><td>{{ subscription.startedAt|date('d/m/Y') }}</td></tr>
+    <tr><td><strong>Expiration :</strong></td><td>{{ subscription.expiresAt|date('d/m/Y') }}</td></tr>
+    <tr><td><strong>Montant payé :</strong></td><td>{{ (subscription.pricePaid / 100)|number_format(2, ',', ' ') }} €</td></tr>
+</table>
+<p>Merci pour votre confiance !</p>
+</body>
+</html>

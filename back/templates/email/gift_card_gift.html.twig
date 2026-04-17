@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Carte cadeau Monkey Garage</title></head>
+<body>
+<h1>Vous avez reçu une carte cadeau !</h1>
+<p>Bonjour {{ giftCard.recipientName }},</p>
+<p>{{ giftCard.buyerName }} vous offre une carte cadeau Monkey Garage !</p>
+{% if giftCard.giftMessage %}
+<blockquote style="border-left: 3px solid #ccc; padding-left: 12px; margin: 16px 0; font-style: italic;">
+    {{ giftCard.giftMessage }}
+</blockquote>
+{% endif %}
+<table>
+    <tr><td><strong>Code :</strong></td><td>{{ giftCard.code }}</td></tr>
+    <tr><td><strong>Montant :</strong></td><td>{{ (giftCard.initialAmountCents / 100)|number_format(2, ',', ' ') }} €</td></tr>
+    <tr><td><strong>Valable jusqu'au :</strong></td><td>{{ giftCard.expiresAt|date('d/m/Y') }}</td></tr>
+</table>
+<p>Utilisez ce code sur <a href="https://monkey-garage.fr">Monkey Garage</a> lors de votre prochaine réservation ou pour souscrire un abonnement.</p>
+<p>Bonne utilisation !</p>
+</body>
+</html>

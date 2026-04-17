@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Votre réservation a été modifiée</title></head>
+<body>
+<h1>Votre réservation a été modifiée</h1>
+<p>Bonjour {{ reservation.user.firstName }},</p>
+<p>Votre réservation a bien été modifiée. Voici les détails mis à jour :</p>
+<table>
+    <tr><td><strong>Pont :</strong></td><td>{{ reservation.bridge.name }}</td></tr>
+    <tr><td><strong>Date :</strong></td><td>{{ reservation.startDatetime|date('d/m/Y') }}</td></tr>
+    <tr><td><strong>Heure :</strong></td><td>{{ reservation.startDatetime|date('H:i') }} – {{ reservation.endDatetime|date('H:i') }}</td></tr>
+    <tr><td><strong>Montant :</strong></td><td>{{ (reservation.totalPrice / 100)|number_format(2, ',', ' ') }} €</td></tr>
+</table>
+<p>Votre réservation reste confirmée. N'hésitez pas à nous contacter si vous avez des questions.</p>
+</body>
+</html>

@@ -1,0 +1,57 @@
+volumes:
+    dbdata:
+    rabbitmq_data:
+
+networks:
+    default:
+        name: $COMPOSE_PROJECT_NAME
+
+services:
+    mariadb:
+        restart: always
+        container_name: $COMPOSE_PROJECT_NAME-mariadb
+        image: mariadb:11.8
+        volumes:
+            - dbdata:/var/lib/mysql
+        environment:
+            MARIADB_DATABASE: ${MARIADB_DATABASE}
+            MARIADB_USER: ${MARIADB_USER}
+            MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+            MARIADB_RANDOM_ROOT_PASSWORD: yes
+
+    php:
+        restart: always
+        container_name: $COMPOSE_PROJECT_NAME-php
+        build:
+            target: dev
+            context: ../..
+            dockerfile: infra/docker/php/Dockerfile
+        volumes:
+            - ../..:/app
+        depends_on:
+            - mariadb
+            - rabbitmq
+
+    nginx:
+        restart: always
+        container_name: $COMPOSE_PROJECT_NAME-nginx
+        depends_on:
+            - php
+        build:
+            target: nginx
+            dockerfile: infra/docker/php/Dockerfile
+            context: ../..
+        ports:
+            - "8888:80"
+        volumes:
+            - ../../public:/app/public
+
+    rabbitmq:
+        restart: always
+        container_name: $COMPOSE_PROJECT_NAME-rabbitmq
+        image: rabbitmq:4.2-management-alpine
+        environment:
+            RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+            RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+        volumes:
+            - rabbitmq_data:/var/lib/rabbitmq

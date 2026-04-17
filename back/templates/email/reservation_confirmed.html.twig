@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Réservation confirmée</title></head>
+<body>
+<h1>Votre réservation est confirmée !</h1>
+<p>Bonjour {{ reservation.user.firstName }},</p>
+<p>Votre réservation a bien été enregistrée et votre paiement est confirmé.</p>
+<table>
+    <tr><td><strong>Pont :</strong></td><td>{{ reservation.bridge.name }} ({{ reservation.bridge.type.value }})</td></tr>
+    <tr><td><strong>Date :</strong></td><td>{{ reservation.startDatetime|date('d/m/Y') }}</td></tr>
+    <tr><td><strong>Heure :</strong></td><td>{{ reservation.startDatetime|date('H:i') }} – {{ reservation.endDatetime|date('H:i') }}</td></tr>
+    <tr><td><strong>Durée :</strong></td><td>{{ reservation.durationInMinutes }} minutes</td></tr>
+    <tr><td><strong>Montant :</strong></td><td>{{ (reservation.totalPrice / 100)|number_format(2, ',', ' ') }} €</td></tr>
+</table>
+{% if reservation.interventions|length > 0 %}
+<p><strong>Interventions prévues :</strong></p>
+<ul>
+    {% for intervention in reservation.interventions %}
+        <li>{{ intervention.name }}</li>
+    {% endfor %}
+</ul>
+{% endif %}
+<p>À bientôt au garage !</p>
+</body>
+</html>

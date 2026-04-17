@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Annulation de votre réservation</title></head>
+<body>
+<h1>Votre réservation a été annulée</h1>
+<p>Bonjour {{ userFirstName }},</p>
+<p>Votre réservation sur le pont <strong>{{ bridgeName }}</strong> a été annulée par l'équipe du garage.</p>
+<table>
+    <tr><td><strong>Date :</strong></td><td>{{ startDatetime|date('d/m/Y') }}</td></tr>
+    <tr><td><strong>Heure :</strong></td><td>{{ startDatetime|date('H:i') }} – {{ endDatetime|date('H:i') }}</td></tr>
+</table>
+{% if refunded %}
+<p>Vous avez été <strong>intégralement remboursé</strong>. Le remboursement apparaîtra sur votre compte sous 5 à 10 jours ouvrés.</p>
+{% endif %}
+<p>Pour toute question, n'hésitez pas à nous contacter.</p>
+</body>
+</html>

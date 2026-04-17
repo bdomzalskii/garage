@@ -1,0 +1,55 @@
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    providers:
+        app_user_provider:
+            entity:
+                class: App\Entity\User
+                property: email
+
+    firewalls:
+        dev:
+            pattern: ^/(_profiler|_wdt|assets|build)/
+            security: false
+
+        login:
+            pattern: ^/api/auth/login
+            stateless: true
+            json_login:
+                check_path: /api/auth/login
+                success_handler: lexik_jwt_authentication.handler.authentication_success
+                failure_handler: lexik_jwt_authentication.handler.authentication_failure
+
+        refresh:
+            pattern: ^/api/auth/refresh
+            stateless: true
+            refresh_jwt:
+                check_path: /api/auth/refresh
+
+        api:
+            pattern: ^/api
+            stateless: true
+            jwt: ~
+
+    access_control:
+        - { path: ^/api/auth, roles: PUBLIC_ACCESS }
+        - { path: ^/api/availability, roles: PUBLIC_ACCESS }
+        - { path: ^/api/bridges, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/interventions, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/schedule, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/webhooks, roles: PUBLIC_ACCESS }
+        - { path: ^/api/gift-cards, roles: PUBLIC_ACCESS }
+        - { path: ^/api/faq, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/gallery, roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/admin, roles: ROLE_ADMIN }
+        - { path: ^/api, roles: ROLE_USER }
+
+when@test:
+    security:
+        password_hashers:
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10

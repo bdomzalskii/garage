@@ -1,0 +1,1635 @@
+openapi: 3.1.0
+info:
+  title: 'Monkey Garage API'
+  description: 'API for managing a self-service garage, including bridge reservations, subscriptions, and equipment management.'
+  version: 1.0.0
+servers:
+  - url: /
+    description: 'Local server'
+paths:
+  /api/auth/login:
+    post:
+      operationId: login
+      tags:
+        - Authentication
+      summary: 'User login'
+      description: 'Authenticates a user and returns a JWT token and a refresh token.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                  format: email
+                  example: user@example.com
+                password:
+                  type: string
+                  format: password
+                  example: password123
+              required:
+                - username
+                - password
+      responses:
+        '200':
+          description: 'Authentication successful'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    description: 'The JWT access token'
+                  refresh_token:
+                    type: string
+                    description: 'The JWT refresh token'
+        '401':
+          description: 'Invalid credentials'
+
+  /api/auth/refresh:
+    post:
+      operationId: refreshToken
+      tags:
+        - Authentication
+      summary: 'Refresh JWT token'
+      description: 'Renew an expired access token using a refresh token.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+                  example: 'your-refresh-token-here'
+              required:
+                - refresh_token
+      responses:
+        '200':
+          description: 'Token refreshed successfully'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    description: 'The new JWT access token'
+                  refresh_token:
+                    type: string
+                    description: 'The new JWT refresh token'
+        '401':
+          description: 'Invalid or expired refresh token'
+
+  /api/auth/register:
+    post:
+      operationId: register
+      tags:
+        - Authentication
+      summary: 'User registration'
+      description: 'Creates a new user account.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                firstName:
+                  type: string
+                lastName:
+                  type: string
+                phone:
+                  type: string
+                  nullable: true
+                address:
+                  type: string
+                  nullable: true
+                city:
+                  type: string
+                  nullable: true
+                postalCode:
+                  type: string
+                  nullable: true
+              required:
+                - email
+                - password
+                - firstName
+                - lastName
+      responses:
+        '201':
+          description: 'User created successfully'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      email:
+                        type: string
+                      firstName:
+                        type: string
+                      lastName:
+                        type: string
+        '400':
+          description: 'Missing required fields'
+        '409':
+          description: 'Email already exists'
+        '422':
+          description: 'Validation errors'
+
+  /api/me:
+    get:
+      operationId: getMe
+      tags:
+        - Profile
+      summary: 'Get current user profile'
+      security:
+        - JWT: []
+      responses:
+        '200':
+          description: 'Current user profile'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+    put:
+      operationId: updateMe
+      tags:
+        - Profile
+      summary: 'Update current user profile'
+      security:
+        - JWT: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName:
+                  type: string
+                lastName:
+                  type: string
+                phone:
+                  type: string
+                address:
+                  type: string
+                city:
+                  type: string
+                postalCode:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: 'Profile updated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /api/me/subscription:
+    get:
+      operationId: getMeSubscription
+      tags:
+        - Profile
+      summary: 'Get current user active subscription'
+      security:
+        - JWT: []
+      responses:
+        '200':
+          description: 'Subscription status'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subscribed:
+                    type: boolean
+                  startedAt:
+                    type: string
+                    format: date-time
+                  expiresAt:
+                    type: string
+                    format: date-time
+
+  /api/me/reservations:
+    get:
+      operationId: getMeReservations
+      tags:
+        - Profile
+      summary: 'Get current user reservations'
+      security:
+        - JWT: []
+      responses:
+        '200':
+          description: 'List of reservations'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    bridge:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                    startDatetime:
+                      type: string
+                      format: date-time
+                    endDatetime:
+                      type: string
+                      format: date-time
+                    status:
+                      $ref: '#/components/schemas/ReservationStatus'
+                    totalPrice:
+                      type: number
+                    vehicle:
+                      $ref: '#/components/schemas/VehicleRef'
+                    createdAt:
+                      type: string
+                      format: date-time
+
+  /api/me/vehicles:
+    get:
+      operationId: listMyVehicles
+      tags:
+        - Vehicles
+      summary: 'List current user vehicles'
+      security:
+        - JWT: []
+      responses:
+        '200':
+          description: 'List of vehicles'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Vehicle'
+    post:
+      operationId: createVehicle
+      tags:
+        - Vehicles
+      summary: 'Add a vehicle to the current user profile'
+      security:
+        - JWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                brand:
+                  type: string
+                  example: Renault
+                model:
+                  type: string
+                  example: Clio
+                year:
+                  type: integer
+                  nullable: true
+                  example: 2019
+                licensePlate:
+                  type: string
+                  nullable: true
+                  example: AB-123-CD
+                isDefault:
+                  type: boolean
+                  default: false
+              required:
+                - brand
+                - model
+      responses:
+        '201':
+          description: 'Vehicle created'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+        '400':
+          description: 'Missing required fields'
+        '409':
+          description: 'License plate already registered'
+
+  /api/me/vehicles/{id}:
+    put:
+      operationId: updateVehicle
+      tags:
+        - Vehicles
+      summary: 'Update a vehicle'
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                brand:
+                  type: string
+                model:
+                  type: string
+                year:
+                  type: integer
+                  nullable: true
+                licensePlate:
+                  type: string
+                  nullable: true
+                isDefault:
+                  type: boolean
+      responses:
+        '200':
+          description: 'Vehicle updated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+        '404':
+          description: 'Vehicle not found'
+        '409':
+          description: 'License plate already registered'
+    delete:
+      operationId: deleteVehicle
+      tags:
+        - Vehicles
+      summary: 'Delete a vehicle'
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 'Vehicle deleted'
+        '404':
+          description: 'Vehicle not found'
+
+  /api/bridges:
+    get:
+      operationId: listBridges
+      tags:
+        - Bridges
+      summary: 'List available bridges'
+      responses:
+        '200':
+          description: 'List of bridges'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Bridge'
+
+  /api/bridges/{id}:
+    get:
+      operationId: getBridge
+      tags:
+        - Bridges
+      summary: 'Get bridge details'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'Bridge details'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bridge'
+        '404':
+          description: 'Bridge not found'
+
+  /api/interventions:
+    get:
+      operationId: listInterventions
+      tags:
+        - Interventions
+      summary: 'List all possible interventions'
+      responses:
+        '200':
+          description: 'List of interventions'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Intervention'
+
+  /api/interventions/{id}/equipment:
+    get:
+      operationId: listInterventionEquipment
+      tags:
+        - Interventions
+      summary: 'List equipment required for an intervention'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'List of equipment'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Equipment'
+        '404':
+          description: 'Intervention not found'
+
+  /api/reservations:
+    post:
+      operationId: createReservation
+      tags:
+        - Reservations
+      summary: 'Create a new reservation'
+      security:
+        - JWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bridgeId:
+                  type: integer
+                startDatetime:
+                  type: string
+                  format: date-time
+                endDatetime:
+                  type: string
+                  format: date-time
+                interventionIds:
+                  type: array
+                  items:
+                    type: integer
+                vehicleId:
+                  type: integer
+                  nullable: true
+                  description: 'Optional: ID of a vehicle from the user profile'
+              required:
+                - bridgeId
+                - startDatetime
+                - endDatetime
+      responses:
+        '201':
+          description: 'Reservation created'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  status:
+                    $ref: '#/components/schemas/ReservationStatus'
+                  bridge:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                  startDatetime:
+                    type: string
+                    format: date-time
+                  endDatetime:
+                    type: string
+                    format: date-time
+                  durationMinutes:
+                    type: integer
+                  hourlyRate:
+                    type: integer
+                  totalPrice:
+                    type: number
+                  stripeClientSecret:
+                    type: string
+                  vehicle:
+                    $ref: '#/components/schemas/VehicleRef'
+        '400':
+          description: 'Invalid input'
+        '404':
+          description: 'Vehicle not found or does not belong to user'
+        '409':
+          description: 'Conflict (bridge occupied or overlapping reservation)'
+
+  /api/reservations/{id}:
+    get:
+      operationId: getReservation
+      tags:
+        - Reservations
+      summary: 'Get reservation details'
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'Reservation details'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  bridge:
+                    $ref: '#/components/schemas/Bridge'
+                  startDatetime:
+                    type: string
+                    format: date-time
+                  endDatetime:
+                    type: string
+                    format: date-time
+                  durationMinutes:
+                    type: integer
+                  status:
+                    $ref: '#/components/schemas/ReservationStatus'
+                  hourlyRate:
+                    type: integer
+                  totalPrice:
+                    type: number
+                  interventions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                  vehicle:
+                    $ref: '#/components/schemas/VehicleRef'
+                  createdAt:
+                    type: string
+                    format: date-time
+        '404':
+          description: 'Reservation not found'
+
+  /api/availability:
+    get:
+      operationId: getAvailability
+      tags:
+        - Availability
+      summary: 'Get availability for all bridges on a specific date'
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          example: '2024-05-20'
+      responses:
+        '200':
+          description: 'Availability data'
+        '400':
+          description: 'Date parameter required'
+
+  /api/availability/suggest:
+    get:
+      operationId: suggestAvailability
+      tags:
+        - Availability
+      summary: 'Suggest available slots for a given duration'
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: duration
+          in: query
+          schema:
+            type: integer
+            default: 30
+      responses:
+        '200':
+          description: 'Suggested slots'
+        '404':
+          description: 'No availability found'
+
+  /api/availability/calendar:
+    get:
+      operationId: getCalendar
+      tags:
+        - Availability
+      summary: 'Get monthly calendar status'
+      parameters:
+        - name: month
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+          example: '2024-05'
+      responses:
+        '200':
+          description: 'Calendar data'
+
+  /api/bridges/{id}/availability:
+    get:
+      operationId: getBridgeAvailability
+      tags:
+        - Availability
+      summary: 'Get availability for a single bridge'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: 'Availability data'
+
+  /api/schedule:
+    get:
+      operationId: getSchedule
+      tags:
+        - Schedule
+      summary: 'Get garage opening hours and closures'
+      responses:
+        '200':
+          description: 'Schedule data'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  schedule:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/GarageSchedule'
+                  exceptionalClosures:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ExceptionalClosure'
+                  exceptionalOpenings:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ExceptionalOpening'
+
+  /api/subscriptions:
+    post:
+      operationId: createSubscription
+      tags:
+        - Subscriptions
+      summary: 'Purchase a subscription'
+      security:
+        - JWT: []
+      responses:
+        '201':
+          description: 'Subscription payment initiated'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stripeClientSecret:
+                    type: string
+                  amount:
+                    type: integer
+        '409':
+          description: 'Already subscribed'
+
+  /api/webhooks/stripe:
+    post:
+      operationId: stripeWebhook
+      tags:
+        - Webhooks
+      summary: 'Handle Stripe webhooks'
+      responses:
+        '200':
+          description: 'Webhook handled'
+
+  # Admin Routes
+  /api/admin/bridges:
+    get:
+      operationId: adminListBridges
+      tags:
+        - Admin Bridges
+      security:
+        - JWT: []
+      responses:
+        '200':
+          description: 'List of bridges'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Bridge'
+    post:
+      operationId: adminCreateBridge
+      tags:
+        - Admin Bridges
+      security:
+        - JWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                type:
+                  $ref: '#/components/schemas/BridgeType'
+                description:
+                  type: string
+                isMaintenance:
+                  type: boolean
+              required:
+                - name
+                - type
+      responses:
+        '201':
+          description: 'Bridge created'
+
+  /api/admin/bridges/{id}:
+    put:
+      operationId: adminUpdateBridge
+      tags:
+        - Admin Bridges
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                type:
+                  $ref: '#/components/schemas/BridgeType'
+                description:
+                  type: string
+                isMaintenance:
+                  type: boolean
+      responses:
+        '200':
+          description: 'Bridge updated'
+    delete:
+      operationId: adminDeleteBridge
+      tags:
+        - Admin Bridges
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 'Bridge deleted'
+
+  /api/admin/bridges/maintenance/reservations:
+    get:
+      operationId: adminListMaintenanceReservations
+      tags:
+        - Admin Bridges
+      security:
+        - JWT: []
+      responses:
+        '200':
+          description: 'List of reservations affected by maintenance'
+
+  /api/admin/bridges/{id}/upcoming-reservations:
+    get:
+      operationId: adminListBridgeUpcomingReservations
+      tags:
+        - Admin Bridges
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'List of upcoming reservations for this bridge'
+
+  /api/admin/bridges/{id}/maintenance:
+    patch:
+      operationId: adminToggleMaintenance
+      tags:
+        - Admin Bridges
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                autoReassign:
+                  type: boolean
+      responses:
+        '200':
+          description: 'Maintenance toggled'
+
+  /api/admin/equipment:
+    get:
+      operationId: adminListEquipment
+      tags:
+        - Admin Equipment
+      security:
+        - JWT: []
+      responses:
+        '200':
+          description: 'List of equipment'
+    post:
+      operationId: adminCreateEquipment
+      tags:
+        - Admin Equipment
+      security:
+        - JWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                type:
+                  $ref: '#/components/schemas/EquipmentType'
+                description:
+                  type: string
+                quantity:
+                  type: integer
+              required:
+                - name
+                - type
+      responses:
+        '201':
+          description: 'Equipment created'
+
+  /api/admin/equipment/{id}:
+    put:
+      operationId: adminUpdateEquipment
+      tags:
+        - Admin Equipment
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                type:
+                  $ref: '#/components/schemas/EquipmentType'
+                description:
+                  type: string
+                quantity:
+                  type: integer
+      responses:
+        '200':
+          description: 'Equipment updated'
+    delete:
+      operationId: adminDeleteEquipment
+      tags:
+        - Admin Equipment
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 'Equipment deleted'
+
+  /api/admin/interventions:
+    get:
+      operationId: adminListInterventions
+      tags:
+        - Admin Interventions
+      security:
+        - JWT: []
+      responses:
+        '200':
+          description: 'List of interventions'
+    post:
+      operationId: adminCreateIntervention
+      tags:
+        - Admin Interventions
+      security:
+        - JWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                estimatedDuration:
+                  type: integer
+                difficulty:
+                  $ref: '#/components/schemas/InterventionDifficulty'
+              required:
+                - name
+      responses:
+        '201':
+          description: 'Intervention created'
+
+  /api/admin/interventions/{id}:
+    put:
+      operationId: adminUpdateIntervention
+      tags:
+        - Admin Interventions
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'Intervention updated'
+    delete:
+      operationId: adminDeleteIntervention
+      tags:
+        - Admin Interventions
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 'Intervention deleted'
+
+  /api/admin/interventions/{id}/equipment/{equipmentId}:
+    post:
+      operationId: adminAddEquipmentToIntervention
+      tags:
+        - Admin Interventions
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: equipmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'Equipment added'
+    delete:
+      operationId: adminRemoveEquipmentFromIntervention
+      tags:
+        - Admin Interventions
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: equipmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 'Equipment removed'
+
+  /api/admin/reservations:
+    get:
+      operationId: adminListReservations
+      tags:
+        - Admin Reservations
+      security:
+        - JWT: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ReservationStatus'
+      responses:
+        '200':
+          description: 'List of reservations'
+
+  /api/admin/reservations/{id}:
+    get:
+      operationId: adminGetReservation
+      tags:
+        - Admin Reservations
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'Reservation details'
+
+  /api/admin/reservations/{id}/cancel:
+    patch:
+      operationId: adminCancelReservation
+      tags:
+        - Admin Reservations
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'Reservation cancelled'
+
+  /api/admin/reservations/{id}/complete:
+    patch:
+      operationId: adminCompleteReservation
+      tags:
+        - Admin Reservations
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'Reservation marked as completed'
+
+  /api/admin/reservations/{id}/notes:
+    put:
+      operationId: adminUpdateReservationNotes
+      tags:
+        - Admin Reservations
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes:
+                  type: string
+      responses:
+        '200':
+          description: 'Notes updated'
+
+  /api/admin/schedule:
+    get:
+      operationId: adminListSchedule
+      tags:
+        - Admin Schedule
+      security:
+        - JWT: []
+      responses:
+        '200':
+          description: 'List of schedules'
+
+  /api/admin/schedule/{dayOfWeek}:
+    put:
+      operationId: adminUpdateSchedule
+      tags:
+        - Admin Schedule
+      security:
+        - JWT: []
+      parameters:
+        - name: dayOfWeek
+          in: path
+          required: true
+          description: '0 (Monday) to 6 (Sunday)'
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 6
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                isOpen:
+                  type: boolean
+                openTime:
+                  type: string
+                  format: time
+                closeTime:
+                  type: string
+                  format: time
+      responses:
+        '200':
+          description: 'Schedule updated'
+
+  /api/admin/closures:
+    get:
+      operationId: adminListClosures
+      tags:
+        - Admin Schedule
+      security:
+        - JWT: []
+      responses:
+        '200':
+          description: 'List of closures'
+    post:
+      operationId: adminCreateClosure
+      tags:
+        - Admin Schedule
+      security:
+        - JWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                startDatetime:
+                  type: string
+                  format: date-time
+                endDatetime:
+                  type: string
+                  format: date-time
+                reason:
+                  type: string
+              required:
+                - startDatetime
+                - endDatetime
+      responses:
+        '201':
+          description: 'Closure created'
+
+  /api/admin/closures/{id}:
+    delete:
+      operationId: adminDeleteClosure
+      tags:
+        - Admin Schedule
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 'Closure deleted'
+
+  /api/admin/openings:
+    get:
+      operationId: adminListOpenings
+      tags:
+        - Admin Schedule
+      security:
+        - JWT: []
+      responses:
+        '200':
+          description: 'List of openings'
+    post:
+      operationId: adminCreateOpening
+      tags:
+        - Admin Schedule
+      security:
+        - JWT: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                startDatetime:
+                  type: string
+                  format: date-time
+                endDatetime:
+                  type: string
+                  format: date-time
+                reason:
+                  type: string
+              required:
+                - startDatetime
+                - endDatetime
+      responses:
+        '201':
+          description: 'Opening created'
+
+  /api/admin/openings/{id}:
+    delete:
+      operationId: adminDeleteOpening
+      tags:
+        - Admin Schedule
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 'Opening deleted'
+
+  /api/admin/users:
+    get:
+      operationId: adminListUsers
+      tags:
+        - Admin Users
+      security:
+        - JWT: []
+      responses:
+        '200':
+          description: 'List of users'
+
+  /api/admin/users/{id}:
+    get:
+      operationId: adminGetUser
+      tags:
+        - Admin Users
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'User details'
+
+  /api/admin/users/{id}/activate:
+    patch:
+      operationId: adminActivateUser
+      tags:
+        - Admin Users
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'User activated'
+
+  /api/admin/users/{id}/deactivate:
+    patch:
+      operationId: adminDeactivateUser
+      tags:
+        - Admin Users
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'User deactivated'
+
+  /api/admin/users/{id}/subscription:
+    post:
+      operationId: adminAddSubscriptionToUser
+      tags:
+        - Admin Users
+      security:
+        - JWT: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '201':
+          description: 'Subscription added'
+
+  /api/admin/dashboard:
+    get:
+      operationId: adminGetDashboard
+      tags:
+        - Admin Dashboard
+      security:
+        - JWT: []
+      responses:
+        '200':
+          description: 'Dashboard stats'
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        postalCode:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        isSubscribed:
+          type: boolean
+        hourlyRate:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    Bridge:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/BridgeType'
+        isMaintenance:
+          type: boolean
+        description:
+          type: string
+          nullable: true
+        photo:
+          type: string
+          nullable: true
+    BridgeType:
+      type: string
+      enum:
+        - 2_columns
+        - 4_columns
+    Equipment:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        photo:
+          type: string
+          nullable: true
+        quantity:
+          type: integer
+        type:
+          $ref: '#/components/schemas/EquipmentType'
+    EquipmentType:
+      type: string
+      enum:
+        - tool
+        - machine
+    Intervention:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        estimatedDuration:
+          type: integer
+          nullable: true
+        difficulty:
+          $ref: '#/components/schemas/InterventionDifficulty'
+    InterventionDifficulty:
+      type: string
+      enum:
+        - easy
+        - medium
+        - hard
+    ReservationStatus:
+      type: string
+      enum:
+        - pending_payment
+        - confirmed
+        - completed
+        - cancelled
+    GarageSchedule:
+      type: object
+      properties:
+        id:
+          type: integer
+        dayOfWeek:
+          type: integer
+          description: '0 = Monday, 6 = Sunday'
+        isOpen:
+          type: boolean
+        openTime:
+          type: string
+          format: time
+          nullable: true
+        closeTime:
+          type: string
+          format: time
+          nullable: true
+    ExceptionalClosure:
+      type: object
+      properties:
+        id:
+          type: integer
+        startDatetime:
+          type: string
+          format: date-time
+        endDatetime:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          nullable: true
+    ExceptionalOpening:
+      type: object
+      properties:
+        id:
+          type: integer
+        startDatetime:
+          type: string
+          format: date-time
+        endDatetime:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          nullable: true
+    Vehicle:
+      type: object
+      properties:
+        id:
+          type: integer
+        brand:
+          type: string
+          example: Renault
+        model:
+          type: string
+          example: Clio
+        year:
+          type: integer
+          nullable: true
+          example: 2019
+        licensePlate:
+          type: string
+          nullable: true
+          example: AB-123-CD
+        isDefault:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    VehicleRef:
+      description: 'Condensed vehicle info embedded in reservation responses'
+      nullable: true
+      type: object
+      properties:
+        id:
+          type: integer
+        brand:
+          type: string
+        model:
+          type: string
+        licensePlate:
+          type: string
+          nullable: true
+    SubscriptionCreatedBy:
+      type: string
+      enum:
+        - self
+        - admin
+
+  securitySchemes:
+    JWT:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+security: []

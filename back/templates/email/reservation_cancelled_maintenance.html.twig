@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Annulation de votre réservation</title></head>
+<body>
+<h1>Votre réservation a été annulée</h1>
+<p>Bonjour {{ userFirstName }},</p>
+<p>En raison d'une mise en maintenance du <strong>{{ bridgeName }}</strong>, nous sommes dans l'impossibilité de maintenir votre réservation et aucun autre pont n'était disponible sur ce créneau.</p>
+<table>
+    <tr><td><strong>Date :</strong></td><td>{{ startDatetime|date('d/m/Y') }}</td></tr>
+    <tr><td><strong>Heure :</strong></td><td>{{ startDatetime|date('H:i') }} – {{ endDatetime|date('H:i') }}</td></tr>
+</table>
+<p>Vous avez été <strong>intégralement remboursé</strong>. Le remboursement apparaîtra sur votre compte sous 5 à 10 jours ouvrés.</p>
+<p>Toutes nos excuses pour la gêne occasionnée.</p>
+</body>
+</html>

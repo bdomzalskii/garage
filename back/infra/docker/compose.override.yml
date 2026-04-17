@@ -1,0 +1,61 @@
+networks:
+    traefik:
+        name: traefik-network
+        external: true
+
+services:
+    mariadb:
+        ports:
+            - "3334:3306"
+    nginx:
+        networks:
+            - default
+            - traefik
+        depends_on:
+            - php
+            - mariadb
+            - mailpit
+        labels:
+            - traefik.enable=true
+            - traefik.http.routers.${COMPOSE_PROJECT_NAME}.rule=Host(`${SERVER_NAME}`)
+            - traefik.http.routers.${COMPOSE_PROJECT_NAME}.entrypoints=http
+            - traefik.http.services.${COMPOSE_PROJECT_NAME}.loadbalancer.server.port=80
+
+    rabbitmq:
+        networks:
+            - default
+            - traefik
+        labels:
+            - traefik.enable=true
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-rabbitmq.rule=Host(`rabbitmq.${SERVER_NAME}`)
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-rabbitmq.entrypoints=http
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-rabbitmq.middlewares=${COMPOSE_PROJECT_NAME}-rabbitmq-redirect
+#            - traefik.http.middlewares.${COMPOSE_PROJECT_NAME}-rabbitmq-redirect.redirectscheme.scheme=https
+#
+#            - traefik.http.services.${COMPOSE_PROJECT_NAME}-rabbitmq.loadbalancer.server.port=15672
+#
+#            # HTTPS
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-rabbitmq-secure.rule=Host(`rabbitmq.${SERVER_NAME}`)
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-rabbitmq-secure.entrypoints=https
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-rabbitmq-secure.tls=true
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-rabbitmq-secure.tls.certresolver=le
+
+    mailpit:
+        image: axllent/mailpit
+        networks:
+            - default
+            - traefik
+        labels:
+            - traefik.enable=true
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-mailpit.rule=Host(`mailpit.${SERVER_NAME}`)
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-mailpit.entrypoints=http
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-mailpit.middlewares=${COMPOSE_PROJECT_NAME}-mailpit-redirect
+#            - traefik.http.middlewares.${COMPOSE_PROJECT_NAME}-mailpit-redirect.redirectscheme.scheme=https
+#
+#            - traefik.http.services.${COMPOSE_PROJECT_NAME}-mailpit.loadbalancer.server.port=8025
+#
+#            # HTTPS
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-mailpit-secure.rule=Host(`mailpit.${SERVER_NAME}`)
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-mailpit-secure.entrypoints=https
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-mailpit-secure.tls=true
+#            - traefik.http.routers.${COMPOSE_PROJECT_NAME}-mailpit-secure.tls.certresolver=le
