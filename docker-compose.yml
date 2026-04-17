@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  # --- DATABASE (MariaDB) ---
+  database:
+    image: mariadb:10.11
+    container_name: garage_db
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: garage_db
+      MYSQL_USER: garage
+      MYSQL_PASSWORD: garage_password
+    volumes:
+      - db_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+
+  # --- BACKEND (Symfony) ---
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: garage_api
+    volumes:
+      - ./api:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - database
+    environment:
+      DATABASE_URL: mysql://garage:garage_password@database:3306/garage_db?serverVersion=10.11.2-MariaDB
+      APP_ENV: dev
+
+  # --- FRONTEND (React + Vite) ---
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: garage_client
+    volumes:
+      - ./client:/app
+    ports:
+      - "3000:5173" # Vite expose sur 5173 par défaut, on mappe sur 3000 pour l'habitude
+    environment:
+      # Pour éviter les problèmes de polling sur certains systèmes Linux
+      WATCHPACK_POLLING: "true"
+
+volumes:
+  db_data:
